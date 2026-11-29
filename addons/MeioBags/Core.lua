@@ -10,7 +10,7 @@ ns.SETTINGS_PATH = "Esc > Options > AddOns > MeioBags"
 ns.KEY_PATH = "Esc > Options > Keybindings > AddOns > MeioBags"
 ns.DEFAULTS = { shards = true, open = true, sell = true, quest = true, bagkey = false,
   columns = 10, scale = 1, bankopen = false, bankbybag = false, alttips = false,
-  categoryview = false }
+  categoryview = false, unused = false, group = false }
 
 function ns.Say(msg) print(PREFIX .. msg) end
 function ns.Line(msg) print("  " .. msg) end
@@ -91,5 +91,7 @@ ns.On("ADDON_LOADED", function(name)
   db.chars = db.chars or {}
   -- the player's own categories, in order: { { name, search } } (Categories.lua)
   db.categories = db.categories or {}
+  -- itemID -> true: when any are set, only these group (Categories.lua)
+  db.groupItems = db.groupItems or {}
   ns.db = db
 end)

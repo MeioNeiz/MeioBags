@@ -49,6 +49,11 @@ local function RegisterSettings()
     .. "(extra Gnoll Paws) count as junk, unless a quest still in your log wants them. They "
     .. "sell for nothing, so the key deletes them first. Abandoned quests never count. "
     .. "/meiobags quest on||off does the same.")
+  if ns.HasMeioUses() then
+    Checkbox("unused", "Unused materials", "Trade goods MeioUses says no recipe or quest "
+      .. "uses (it says \"Safe to sell\" on them) count as junk: sold at vendors, and the key "
+      .. "may delete them. Off by default. /meiobags unused on||off does the same.")
+  end
   if CreateSettingsButtonInitializer then
     layout:AddInitializer(CreateSettingsButtonInitializer("Cheapest junk", "Delete now",
       function() ns.DeleteJunk() end, "Deletes the junk stack that sells for least (same as "
@@ -83,6 +88,11 @@ local function RegisterSettings()
     .. "/meiobags category. Soul bag, quiver and reagent bag keep their rows. "
     .. "/meiobags categories on||off does the same.")
   if cats.SetValueChangedCallback then cats:SetValueChangedCallback(ns.WindowSettingsChanged) end
+  local group = Register("group", "Combine stacks")
+  Settings.CreateCheckbox(category, group, "In the category view, identical items show as one "
+    .. "button with the total count; clicks use the first stack. /meiobags group <item> picks "
+    .. "the items that group, the rest stay apart. /meiobags group on||off does the same.")
+  if group.SetValueChangedCallback then group:SetValueChangedCallback(ns.CategoriesChanged) end
   Slider("columns", "Columns", 6, 24, 1, function(v) return ("%d"):format(v) end,
     "How many slots side by side. /meiobags columns <6-24> does the same.",
     ns.WindowSettingsChanged)
@@ -135,6 +145,10 @@ local function Help()
   ns.Line(ns.Cmd(ns.SLASH .. " list") .. " - the junk and keep lists")
   ns.Line(ns.Cmd(ns.SLASH .. " quest on||off") .. " - quest items left over from a quest you "
     .. "handed in are junk, unless a log quest wants them (now " .. ns.OnOff(ns.db.quest) .. ")")
+  if ns.HasMeioUses() then
+    ns.Line(ns.Cmd(ns.SLASH .. " unused on||off") .. " - trade goods MeioUses says nothing "
+      .. "uses are junk (now " .. ns.OnOff(ns.db.unused) .. ")")
+  end
   if ns.HasMeioShards() then
     ns.Line(ns.Cmd(ns.SLASH .. " shards on||off") .. " - the key deletes extra Soul Shards "
       .. "first (now " .. ns.OnOff(ns.db.shards) .. ")")
@@ -156,6 +170,10 @@ local function Help()
     .. "of the others: " .. ns.Cmd(ns.SLASH .. " category Cloth = cloth & !gear"))
   ns.Line(ns.Cmd(ns.SLASH .. " category") .. " - list the categories in order; "
     .. ns.Cmd(ns.SLASH .. " category remove <name>") .. " drops one of yours")
+  ns.Line(ns.Cmd(ns.SLASH .. " group on||off") .. " - in the category view, identical items "
+    .. "as one button with the total count (now " .. ns.OnOff(ns.db.group) .. ")")
+  ns.Line(ns.Cmd(ns.SLASH .. " group <item>") .. " - only the items you pick group "
+    .. "(Shift-click it into chat); again to take it off")
   ns.Line(ns.Cmd(ns.SLASH .. " bank") .. " - open or close MeioBags' bank window: live at a "
     .. "banker, the saved copy anywhere else (new)")
   ns.Line(ns.Cmd(ns.SLASH .. " bankopen on||off") .. " - a banker opens that window with the "
@@ -255,6 +273,49 @@ local function CategoryCommand(arg)
     search:gsub("|", "||")) .. ViewOffNote())
 end
 
+local function GroupList()
+  local names = {}
+  for id in pairs(ns.db.groupItems) do names[#names + 1] = Name(id) end
+  table.sort(names)
+  return names
+end
+
+local function GroupNote()
+  local notes = {}
+  if not ns.db.group then notes[#notes + 1] = "grouping is off: " .. ns.SLASH .. " group on" end
+  if not ns.db.categoryview then notes[#notes + 1] = "shown in the category view" end
+  if #notes == 0 then return "" end
+  return ns.MUTED .. " (" .. table.concat(notes, "; ") .. ")|r"
+end
+
+-- "" says what groups; "on" / "off"; an item toggles it on the list
+local function GroupCommand(arg)
+  if arg == "on" or arg == "off" then
+    ns.SetGroup(arg == "on")
+    ns.Say("identical items grouped " .. ns.OnOff(arg == "on") .. (arg == "on" and GroupNote()
+      or ""))
+    return
+  end
+  if arg == "" then
+    local names = GroupList()
+    ns.Say("grouping " .. ns.OnOff(ns.db.group) .. ": " .. (#names > 0
+      and ("only " .. table.concat(names, ", ")) or "every identical item"))
+    ns.Line(ns.Cmd(ns.SLASH .. " group <item>") .. " picks the items that group")
+    return
+  end
+  local id = tonumber(arg) or tonumber(arg:match("item:(%d+)"))
+  if not id then
+    ns.Say("group takes on, off or an item: Shift-click it into chat, or its item ID")
+    return
+  end
+  local on = ns.ToggleGroupItem(id)
+  local names = GroupList()
+  local rest = #names > 0 and ("grouping only " .. table.concat(names, ", "))
+    or "every identical item groups again"
+  ns.Say(Name(id) .. (on and " groups" or " no longer on the list") .. "; " .. rest
+    .. GroupNote())
+end
+
 local function Set(key, value)
   if settings[key] then settings[key]:SetValue(value) else ns.db[key] = value end
 end
@@ -318,6 +379,8 @@ SlashCmdList.MEIOBAGS = function(msg)
     ns.Say("categories in the bag and bank windows " .. ns.OnOff(arg == "on"))
   elseif word == "category" then
     CategoryCommand(arg)
+  elseif word == "group" then
+    GroupCommand(arg:lower() == "on" and "on" or arg:lower() == "off" and "off" or arg)
   elseif word == "columns" or word == "scale" then
     local n = tonumber(arg)
     local lo, hi = 6, 24
@@ -349,14 +412,19 @@ SlashCmdList.MEIOBAGS = function(msg)
       or ('no saved character "' .. arg .. '" (yours is kept)'))
   elseif word == "rxp" then
     ns.TakeOverRXP()
-  elseif (word == "shards" or word == "open" or word == "sell" or word == "quest")
+  elseif (word == "shards" or word == "open" or word == "sell" or word == "quest"
+      or word == "unused")
       and (arg == "on" or arg == "off") then
     Set(word, arg == "on")
     local what = { shards = "extra Soul Shards first ", open = "opening containers ",
-      sell = "selling junk at vendors ", quest = "quest leftovers as junk " }
+      sell = "selling junk at vendors ", quest = "quest leftovers as junk ",
+      unused = "unused materials as junk " }
     ns.Say(what[word] .. ns.OnOff(arg == "on"))
     if word == "sell" then ns.TakeOverFlare() end
-    if word == "quest" or word == "shards" then ns.RefreshBags() end
+    if word == "quest" or word == "shards" or word == "unused" then ns.RefreshBags() end
+    if word == "unused" and arg == "on" and not ns.HasMeioUses() then
+      ns.Say(ns.MUTED .. "needs MeioUses, which is not loaded|r")
+    end
   else
     ns.Say('unknown command "' .. word .. '"')
     Help()

@@ -157,12 +157,38 @@ function Grid:SavedInfo(bag, slot)
     isBound = it.b, iconFileID = C_Item.GetItemIconByID(it.id) }
 end
 
+-- a grouped button's slots (Categories.lua), else nil
+function Grid:Members(bag, slot)
+  return self.members and self.members[bag .. "." .. slot]
+end
+
+-- a grouped button counts its group's stacks as they are now, so a potion used in combat
+-- (no regrouping then) still counts down
+function Grid:Count(bag, slot, info)
+  local members = info and self:Members(bag, slot)
+  if not members then return info and info.stackCount end
+  local n = 0
+  for _, p in ipairs(members) do
+    local other = self:Info(p[1], p[2])
+    if other and other.itemID == info.itemID then n = n + (other.stackCount or 1) end
+  end
+  return n
+end
+
+-- the red X shows on a group when any of its stacks is the next delete
+function Grid:IsNext(bag, slot)
+  for _, p in ipairs(self:Members(bag, slot) or { { bag, slot } }) do
+    if ns.IsNext(p[1], p[2]) then return true end
+  end
+  return false
+end
+
 function Grid:Marks(b, bag, slot, info)
   local live = not self.saved
   local junk = info ~= nil and ns.IsJunk(info.itemID, info.quality, live and bag or nil,
     live and slot or nil)
   b.JunkIcon:SetShown(junk)
-  b.meioNext:SetShown(live and info ~= nil and ns.IsNext(bag, slot))
+  b.meioNext:SetShown(live and info ~= nil and self:IsNext(bag, slot))
   local ok = true
   if self.match then
     local it = ns.SearchItem(bag, slot, info, not live)
@@ -177,7 +203,7 @@ function Grid:PaintSaved(b, bag, slot)
   b:SetItemButtonTexture(info and info.iconFileID)
   SetItemButtonQuality(b, info and info.quality, info and info.hyperlink, false,
     info and info.isBound)
-  SetItemButtonCount(b, info and info.stackCount)
+  SetItemButtonCount(b, self:Count(bag, slot, info))
   self:Marks(b, bag, slot, info)
 end
 
@@ -193,7 +219,7 @@ function Grid:Paint(b, bag, slot, tipOwner)
   b:SyncAppearanceWithHasItem()
   SetItemButtonQuality(b, info and info.quality, info and info.hyperlink, false,
     info and info.isBound)
-  SetItemButtonCount(b, info and info.stackCount)
+  SetItemButtonCount(b, self:Count(bag, slot, info))
   SetItemButtonDesaturated(b, info and info.isLocked)
   b:UpdateQuestItem(quest.isQuestItem, quest.questID, quest.isActive)
   b:UpdateNewItem(info and info.quality)

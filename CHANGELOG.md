@@ -1,5 +1,12 @@
 # Meio Bags
 
+## 1.4.0
+
+- New, opt-in: in the categories view, identical items can show as one button with the total
+  count (`/meiobags group on`, or Combine stacks in settings); `/meiobags group <item>` groups
+  only the items you pick, such as Soul Shards, and the rest stay apart. Gear sets and the
+  one grid view keep every stack
+
 ## 1.3.1
 
 - With MeioShards: a loose Soul Shard your full soul bag has no room for is what the key

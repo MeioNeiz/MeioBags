@@ -69,19 +69,40 @@ function ns.CategoryOf(it)
   end
 end
 
+-- Grouping (opt-in, `group`): identical items show as one button with the total count. The
+-- button is the first stack's real slot, so clicks use that stack. Gear keys on the link
+-- (random suffixes stay apart); gear set items never group, as in Baganator.
+local function GroupKey(it, info)
+  if not ns.db.group or InSet(it) then return nil end
+  if next(ns.db.groupItems) and not ns.db.groupItems[it.id] then return nil end
+  local c = ClassOf(it)
+  if (c == WEAPON or c == ARMOR) and info.hyperlink then return info.hyperlink end
+  return it.id
+end
+
 -- bags: the normal bags in bag order; grid: whose Info (live or saved) to read.
 -- -> sections of { slots = { { bag, slot } }, label } in category order, then "Empty" with
--- the first free slot
+-- the first free slot. Sets grid.members: "bag.slot" of a group's button -> its slots.
 function ns.CategorySections(grid, bags)
   local saved = grid.saved ~= nil
   local order = Ordered()
   local groups = {}
   local firstFree, free
+  local members, byKey = {}, {}
+  grid.members = members
   for _, bag in ipairs(bags) do
     for slot = 1, grid:Size(bag) do
       local info = grid:Info(bag, slot)
       local it = info and ns.SearchItem(bag, slot, info, saved)
-      if it then
+      local key = it and GroupKey(it, info)
+      local first = key and byKey[key]
+      if first then
+        table.insert(members[first], { bag, slot })
+      elseif it then
+        if key then
+          byKey[key] = bag .. "." .. slot
+          members[byKey[key]] = { { bag, slot } }
+        end
         for i, c in ipairs(order) do
           if c.test(it) then
             groups[i] = groups[i] or {}
@@ -111,6 +132,7 @@ end
 function ns.Categorise(grid, sections)
   local first = sections[1]
   if not (ns.db.categoryview and first and first.bags and not first.label) then
+    grid.members = nil
     return sections
   end
   local out = ns.CategorySections(grid, first.bags)
@@ -155,6 +177,30 @@ function ns.CategoryButton(win, right)
   b:SetScript("OnLeave", GameTooltip_Hide)
   return b
 end
+
+function ns.SetGroup(on)
+  ns.SetOption("group", on)
+  ns.CategoriesChanged()
+end
+
+-- -> true when the item now groups on its own list, false when taken off it
+function ns.ToggleGroupItem(id)
+  local list = ns.db.groupItems
+  list[id] = not list[id] or nil
+  ns.CategoriesChanged()
+  return list[id] == true
+end
+
+-- BagGroup (our Baganator overlay) kept the same list: carry it over once
+ns.On("PLAYER_LOGIN", function()
+  local old = type(_G.BagGroupDB) == "table" and _G.BagGroupDB.items
+  if ns.db.groupImported or type(old) ~= "table" then return end
+  ns.db.groupImported = true
+  if next(ns.db.groupItems) then return end
+  for id, on in pairs(old) do
+    if on == true and type(id) == "number" then ns.db.groupItems[id] = true end
+  end
+end)
 
 ------------------------------------------------------------------------------ custom
 local function Find(name)

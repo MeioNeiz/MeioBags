@@ -1,5 +1,6 @@
--- Junk: grey items plus the ones put on the junk list, minus the keep list, never quest
--- items except leftovers of a quest handed in (Quest.lua). The key deletes one per press:
+-- Junk: grey items plus the ones put on the junk list (and, opt-in, trade goods MeioUses
+-- says nothing uses), minus the keep list, never quest items except leftovers of a quest
+-- handed in (Quest.lua). The key deletes one per press:
 -- extra Soul Shards first (MeioShards, when loaded), else the junk stack that sells for
 -- least, if that is at most MAX_VALUE, from a bag the waiting loot fits; with the loot window
 -- open it then loots. Never in combat.
@@ -18,6 +19,18 @@ function ns.IsQuestItem(itemID, bag, slot)
   return q ~= nil and (q.isQuestItem or q.questID ~= nil)
 end
 
+function ns.HasMeioUses()
+  return type(_G.MeioUses) == "table" and type(_G.MeioUses.IsSafeToSell) == "function"
+end
+
+-- MeioUses' answer, opt-in: a trade good no recipe or quest uses. nil (quest data still
+-- loading, no QuestieDB) is not junk
+function ns.IsUnused(itemID)
+  if not (ns.db.unused and ns.HasMeioUses()) then return false end
+  local ok, safe = pcall(_G.MeioUses.IsSafeToSell, itemID)
+  return ok and safe == true
+end
+
 -- quality: from the bag slot when known, as item info may not be cached yet
 function ns.IsJunk(itemID, quality, bag, slot)
   if not itemID then return false end
@@ -27,7 +40,7 @@ function ns.IsJunk(itemID, quality, bag, slot)
   if ns.IsQuestItem(itemID, bag, slot) then return false end
   if db.junk[itemID] then return true end
   if quality == nil then quality = C_Item.GetItemQualityByID(itemID) end
-  return quality == POOR
+  return quality == POOR or ns.IsUnused(itemID)
 end
 
 local function SellPrice(itemID) return select(11, C_Item.GetItemInfo(itemID)) end
@@ -111,7 +124,9 @@ function ns.Cheapest(loot)
         if not cur or value < cur.value then
           cur = { bag = bag, slot = slot, id = info.itemID, count = count,
             link = info.hyperlink, value = value,
-            quest = ns.db.leftover[info.itemID] ~= nil and ns.IsQuestItem(info.itemID) }
+            quest = ns.db.leftover[info.itemID] ~= nil and ns.IsQuestItem(info.itemID),
+            unused = info.quality ~= POOR and not ns.db.junk[info.itemID]
+              and ns.IsUnused(info.itemID) }
           if useful then best = cur else other = cur end
         end
       end
@@ -190,7 +205,7 @@ function ns.DeleteJunk()
   end
   local worth = j.value > 0 and (", sold for " .. Money(j.value)) or ""
   local after = #loot > 0 and "; looting" or ""
-  local why = j.quest and " (quest done)" or ""
+  local why = j.quest and " (quest done)" or j.unused and " (nothing uses it)" or ""
   ns.Say(("deleted %s%s%s%s%s"):format(name, j.count > 1 and (" x" .. j.count) or "", why,
     worth, after))
   if #loot > 0 then

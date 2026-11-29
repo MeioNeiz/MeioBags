@@ -42,6 +42,8 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`.
 - `/meiobags list`: your junk and keep lists
 - `/meiobags open on|off`: open containers for you
 - `/meiobags sell on|off`: sell your junk when you open a vendor
+- `/meiobags group on|off`: in the categories view, identical items as one button with the
+  total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
 - `/meiobags rxp`: with RestedXP Guides, turn its Inventory Manager off and move its delete
   key and junk marks to Meio Bags (its vendor auto-sell stops too)
 - `/meiobags help`
