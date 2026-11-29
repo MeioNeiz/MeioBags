@@ -1,7 +1,7 @@
 -- Preview: the item the delete key takes next, before the press. A red X in a Baganator
 -- corner (top right; players move or drop it in Baganator's Corners settings), a tooltip
 -- line on that item, and /meiobags next. Nothing while the key would trim a Soul Shard
--- instead (MeioShards over its cap; its overflow trim isn't predicted).
+-- instead (MeioShards over its cap, or loose shards its full soul bag has no room for).
 local _, ns = ...
 
 local PASS = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
@@ -10,6 +10,7 @@ local nextBag, nextSlot, nextID
 local function ShardFirst()
   if not (ns.db.shards and ns.HasMeioShards()) then return false end
   local sk = _G.MeioShards
+  if sk.Extra then return (sk.Extra() or 0) > 0 end
   local cap = sk.Cap and sk.Cap()
   return cap ~= nil and (sk.Count() or 0) > cap
 end
@@ -94,14 +95,16 @@ local told = false
 ns.On("LOOT_OPENED", function() told = false end)
 ns.On("UI_ERROR_MESSAGE", function(_, msg)
   if told or msg ~= ERR_INV_FULL or GetNumLootItems() == 0 or ns.InCombat() then return end
-  local j = ns.Next()
-  if not j then return end
+  local shard = ShardFirst()
+  local j = not shard and ns.Next()
+  if not (shard or j) then return end
   told = true
   local key = GetBindingKey("MEIOBAGS_DELETE")
   local how = key and ("press " .. ns.Cmd(GetBindingText(key)))
     or ("type " .. ns.Cmd(ns.SLASH .. " delete"))
-  ns.Say(("bags full: %s to delete %s%s and loot"):format(how,
-    j.link or ("item " .. j.id), j.count > 1 and (" x" .. j.count) or ""))
+  local what = shard and "an extra Soul Shard"
+    or (j.link or ("item " .. j.id)) .. (j.count > 1 and (" x" .. j.count) or "")
+  ns.Say(("bags full: %s to delete %s and loot"):format(how, what))
 end)
 
 hooksecurefunc(GameTooltip, "SetBagItem", function(tip, bag, slot)

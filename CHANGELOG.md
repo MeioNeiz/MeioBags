@@ -1,5 +1,11 @@
 # Meio Bags
 
+## 1.3.1
+
+- With MeioShards: a loose Soul Shard your full soul bag has no room for is what the key
+  takes next: no red X on junk then, and `/meiobags next` and the bags-full line name the
+  shard
+
 ## 1.3.0
 
 - Quest leftovers are junk once the quest is handed in (spare Gnoll Paws): the key takes them
