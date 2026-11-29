@@ -81,6 +81,16 @@ function Grid:Holder(bag)
   return self.holders[bag]
 end
 
+local function Text(b, point, x, y)
+  local t = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+  t:SetPoint(point, x, y)
+  t:Hide()
+  return t
+end
+
+-- red X top right; the corner marks (each opt-in): upgrade arrow top left (the junk coin's
+-- corner: junk is never an upgrade), gear set or BoE top right under the red X, item level
+-- bottom left (the count is bottom right)
 local function NextMark(b)
   local x = b:CreateTexture(nil, "OVERLAY", nil, 4)
   x:SetTexture(PASS)
@@ -88,6 +98,13 @@ local function NextMark(b)
   x:SetPoint("TOPRIGHT", -1, -1)
   x:Hide()
   b.meioNext = x
+  local up = b:CreateTexture(nil, "OVERLAY", nil, 5)
+  up:SetAtlas("bags-greenarrow", true)
+  up:SetPoint("TOPLEFT", 0, 0)
+  up:Hide()
+  b.meioUp = up
+  b.meioCorner = Text(b, "TOPRIGHT", -2, -2)
+  b.meioLevel = Text(b, "BOTTOMLEFT", 2, 2)
 end
 
 function Grid:LiveButton(bag, slot)
@@ -183,12 +200,81 @@ function Grid:IsNext(bag, slot)
   return false
 end
 
+local CLASS = Enum and Enum.ItemClass or {}
+local WEAPON, ARMOR = CLASS.Weapon or 2, CLASS.Armor or 4
+local BIND_ON_EQUIP = 2
+
+local function IsGear(id)
+  local c = select(6, C_Item.GetItemInfoInstant(id))
+  return c == WEAPON or c == ARMOR
+end
+
+local function ItemLevel(info)
+  local level = C_Item.GetDetailedItemLevelInfo and info.hyperlink
+    and C_Item.GetDetailedItemLevelInfo(info.hyperlink)
+  level = level or select(4, C_Item.GetItemInfo(info.itemID))
+  return level and level > 1 and level or nil
+end
+
+-- Forever Leveling BiS judges upgrades for your spec; nothing without it
+local function IsUpgrade(info)
+  local api = _G.ForeverLevelingBiS_API
+  if not (api and api.IsUpgrade) then return false end
+  local ok, up = pcall(api.IsUpgrade, info.hyperlink or info.itemID)
+  return ok and up == true
+end
+
+function ns.HasUpgradeSource()
+  local api = _G.ForeverLevelingBiS_API
+  return api ~= nil and api.IsUpgrade ~= nil
+end
+
+function ns.RepaintGrids()
+  for _, f in ipairs(ns.gridWindows or {}) do
+    if f:IsShown() then f.grid:PaintAll() end
+  end
+end
+
+-- a spec or BiS list change can turn arrows on or off
+ns.On("PLAYER_LOGIN", function()
+  local api = _G.ForeverLevelingBiS_API
+  if api and api.OnChanged then
+    api.OnChanged(function() if ns.db.markupgrade then ns.RepaintGrids() end end)
+  end
+end)
+
+function Grid:Corners(b, bag, slot, info, junk, next)
+  local db = ns.db
+  local gear = info ~= nil and IsGear(info.itemID)
+  -- the arrow judges for you: an alt's (maybe soulbound) gear would mislead
+  b.meioUp:SetShown(gear and db.markupgrade and not junk and not ns.ViewKey
+    and IsUpgrade(info))
+  local corner
+  if gear and not next then
+    local live = not self.saved
+    local get = C_Container.GetContainerItemEquipmentSetInfo
+    if db.markset and live and get and get(bag, slot) == true then
+      corner = ns.GOLD .. "Set|r"
+    elseif db.markboe and not info.isBound
+        and select(14, C_Item.GetItemInfo(info.itemID)) == BIND_ON_EQUIP then
+      corner = ns.GOOD .. "BoE|r"
+    end
+  end
+  b.meioCorner:SetText(corner or "")
+  b.meioCorner:SetShown(corner ~= nil)
+  local level = gear and db.marklevel and ItemLevel(info) or nil
+  b.meioLevel:SetText(level or "")
+  b.meioLevel:SetShown(level ~= nil)
+end
+
 function Grid:Marks(b, bag, slot, info)
   local live = not self.saved
   local junk = info ~= nil and ns.IsJunk(info.itemID, info.quality, live and bag or nil,
     live and slot or nil)
   b.JunkIcon:SetShown(junk)
-  b.meioNext:SetShown(live and info ~= nil and self:IsNext(bag, slot))
+  local next = live and info ~= nil and self:IsNext(bag, slot)
+  b.meioNext:SetShown(next)
+  self:Corners(b, bag, slot, info, junk, next)
   local ok = true
   if self.match then
     local it = ns.SearchItem(bag, slot, info, not live)

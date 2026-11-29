@@ -1,5 +1,12 @@
 # Meio Bags
 
+## 1.6.0
+
+- New, opt-in: corner marks on gear in MeioBags' bag and bank windows, each on its own:
+  item level, "Set" on gear set items, "BoE" on bind-on-equip gear you haven't bound, and a
+  green arrow on upgrades for your spec (with Forever Leveling BiS). `/meiobags mark level
+  on`, or Corner marks in settings
+
 ## 1.5.0
 
 - Saved characters now include their mail (read at the mailbox; items you mail to your alts

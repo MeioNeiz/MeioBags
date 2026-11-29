@@ -44,6 +44,9 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`.
 - `/meiobags sell on|off`: sell your junk when you open a vendor
 - `/meiobags group on|off`: in the categories view, identical items as one button with the
   total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
+- `/meiobags mark <level|set|boe|upgrade> on|off`: small marks on gear in MeioBags' windows:
+  item level, "Set" for gear set items, "BoE" for unbound bind-on-equip gear, and a green
+  arrow on upgrades (needs Forever Leveling BiS)
 - `/meiobags rxp`: with RestedXP Guides, turn its Inventory Manager off and move its delete
   key and junk marks to Meio Bags (its vendor auto-sell stops too)
 - `/meiobags help`

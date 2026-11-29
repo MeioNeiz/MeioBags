@@ -108,6 +108,23 @@ local function RegisterSettings()
     .. "bags in one grid, soul bags and quivers in their own rows. /meiobags bankbybag on||off "
     .. "does the same.")
   if byBag.SetValueChangedCallback then byBag:SetValueChangedCallback(ns.BankViewChanged) end
+  Header(layout, "Corner marks", "Small marks on items in the bag and bank windows, each "
+    .. "off until you turn it on. /meiobags mark <level||set||boe||upgrade> on||off.")
+  local marks = {
+    { "marklevel", "Item level", "Gear shows its item level bottom left." },
+    { "markset", "Gear set", "Items in one of your equipment sets say Set top right." },
+    { "markboe", "Bind on equip", "Gear that binds when worn and isn't bound yet says BoE top "
+      .. "right." },
+    { "markupgrade", "Upgrades", "A green arrow top left on gear Forever Leveling BiS rates "
+      .. "better than what you wear, for your spec." },
+  }
+  for _, m in ipairs(marks) do
+    if m[1] ~= "markupgrade" or ns.HasUpgradeSource() then
+      local setting = Register(m[1], m[2])
+      Settings.CreateCheckbox(category, setting, m[3])
+      if setting.SetValueChangedCallback then setting:SetValueChangedCallback(ns.RepaintGrids) end
+    end
+  end
   Header(layout, "Alts", "Each character's bags, bank and gear are saved as they play (the "
     .. "bank each time they visit a banker). The bag window's character button shows an "
     .. "alt's bags and bank; /meiobags bank shows your saved bank anywhere.")
@@ -131,6 +148,18 @@ ns.On("PLAYER_LOGIN", function()
 end)
 
 ------------------------------------------------------------------------------ slash
+local MARKS = { level = "marklevel", set = "markset", boe = "markboe",
+  upgrade = "markupgrade" }
+local MARK_ORDER = { "level", "set", "boe", "upgrade" }
+
+local function MarksNow()
+  local on = {}
+  for _, k in ipairs(MARK_ORDER) do
+    if ns.db[MARKS[k]] then on[#on + 1] = k end
+  end
+  return #on > 0 and table.concat(on, ", ") or ns.BAD .. "none|r"
+end
+
 local function Help()
   ns.Say(ns.KeyName() .. " with one key; containers opened for you")
   ns.Line(ns.Cmd(ns.SLASH .. " delete") .. " - delete the cheapest junk item now, from a bag "
@@ -174,6 +203,8 @@ local function Help()
     .. "as one button with the total count (now " .. ns.OnOff(ns.db.group) .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " group <item>") .. " - only the items you pick group "
     .. "(Shift-click it into chat); again to take it off")
+  ns.Line(ns.Cmd(ns.SLASH .. " mark <level||set||boe||upgrade> on||off") .. " - corner marks "
+    .. "on items: item level, gear set, bind on equip, upgrade arrow (now " .. MarksNow() .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " bank") .. " - open or close MeioBags' bank window: live at a "
     .. "banker, the saved copy anywhere else (new)")
   ns.Line(ns.Cmd(ns.SLASH .. " bankopen on||off") .. " - a banker opens that window with the "
@@ -379,6 +410,22 @@ SlashCmdList.MEIOBAGS = function(msg)
     ns.Say("categories in the bag and bank windows " .. ns.OnOff(arg == "on"))
   elseif word == "category" then
     CategoryCommand(arg)
+  elseif word == "mark" or word == "marks" then
+    local which, state = arg:lower():match("^(%S+)%s+(%S+)$")
+    if not (MARKS[which] and (state == "on" or state == "off")) then
+      ns.Say("mark takes level, set, boe or upgrade, then on or off: "
+        .. ns.Cmd(ns.SLASH .. " mark level on") .. " (now " .. MarksNow() .. ")")
+      return
+    end
+    Set(MARKS[which], state == "on")
+    ns.RepaintGrids()
+    local note = ""
+    if which == "upgrade" and state == "on" and not ns.HasUpgradeSource() then
+      note = ns.MUTED .. " (needs Forever Leveling BiS, which is not loaded)|r"
+    end
+    local names = { level = "item level", set = "gear set", boe = "bind on equip",
+      upgrade = "upgrade arrow" }
+    ns.Say(names[which] .. " marks " .. ns.OnOff(state == "on") .. note)
   elseif word == "group" then
     GroupCommand(arg:lower() == "on" and "on" or arg:lower() == "off" and "off" or arg)
   elseif word == "columns" or word == "scale" then
