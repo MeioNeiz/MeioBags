@@ -446,31 +446,39 @@ MeioBags = {
   end,
   -- Saved characters (read only; tables are copies, safe to keep or change)
   -- -> this realm's characters, you first: { { key, name, realm, class, level, money, at,
-  -- bankAt, me } }; at / bankAt: time() of the last bag / bank save
+  -- bankAt, mailAt, auctionsAt, me } }; *At: time() of the last bags / bank / mailbox /
+  -- auction house read
   Characters = function() return ns.db and ns.Characters() or {} end,
-  -- place "bags" | "bank" | "equipped" | "account" (account bank tabs; key ignored)
-  -- -> { { id, count, link, quality, bound, bag, slot } } or nil when never saved
+  -- place "bags" | "bank" | "equipped" | "mail" | "auctions" | "account" (account bank tabs;
+  -- key ignored) -> { { id, count, link, quality, bound, bag, slot } } or nil when never
+  -- saved; bag and slot only for bags, bank and account (slot for equipped)
   Items = function(key, place)
     if not ns.db then return nil end
     local source
+    local c = ns.Character(key)
     if place == "account" then
       source = ns.db.account and ns.db.account.bags
+    elseif place == "equipped" then
+      source = c and c.equipped and { [0] = { items = c.equipped } }
+    elseif place == "mail" or place == "auctions" then
+      source = c and c[place] and { [0] = c[place] }
     else
-      local c = ns.Character(key)
-      source = c and (place == "equipped" and { [0] = { items = c.equipped } } or c[place])
+      source = c and c[place]
     end
     if not source then return nil end
+    local real = place == "bags" or place == "bank" or place == "account"
     local out = {}
     for bag, s in pairs(source) do
       for slot, it in pairs(s.items or {}) do
         out[#out + 1] = { id = it.id, count = it.n, link = it.link, quality = it.q,
-          bound = it.b == true, bag = place ~= "equipped" and bag or nil, slot = slot }
+          bound = it.b == true, bag = real and bag or nil,
+          slot = (real or place == "equipped") and slot or nil }
       end
     end
     return out
   end,
-  -- -> { { key, name, class, me, bags, bank, gear, total } } for characters holding it (you
-  -- first), and the account bank's count
+  -- -> { { key, name, class, me, bags, bank, gear, mail, auctions, total } } for characters
+  -- holding it (you first), and the account bank's count
   ItemCounts = function(itemID)
     if not ns.db then return {}, 0 end
     local list, account = ns.ItemCounts(itemID)

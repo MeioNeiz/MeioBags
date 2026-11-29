@@ -1,5 +1,11 @@
 # Meio Bags
 
+## 1.5.0
+
+- Saved characters now include their mail (read at the mailbox; items you mail to your alts
+  count straight away) and their own auctions (read at the auction house). Tooltip counts
+  (`/meiobags alttips on`) add them, Shift shows "mail" and "on the AH"
+
 ## 1.4.0
 
 - New, opt-in: in the categories view, identical items can show as one button with the total
