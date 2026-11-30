@@ -1,5 +1,12 @@
 # Meio Bags
 
+## 1.8.0
+
+- New, opt-in, with Questie: quest items count as leftovers once you have handed in every
+  quest that uses them, by Questie's database, so leftovers from before you installed Meio
+  Bags too. Repeatable quests and quests still in your log keep their items. `/meiobags
+  questdone on`, or Done quests in settings
+
 ## 1.7.0
 
 - Categories view: small sections now sit side by side on a row instead of one row each, so

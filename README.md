@@ -44,6 +44,8 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`. New extras start of
 - `/meiobags sell on|off`: sell your junk when you open a vendor
 - `/meiobags group on|off`: in the categories view, identical items as one button with the
   total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
+- `/meiobags questdone on|off`: with Questie, quest items of quests you have all handed in
+  are leftovers too, even from before Meio Bags
 - `/meiobags pack on|off`: in the categories view, small sections side by side (on) or one
   row each
 - `/meiobags mark <level|set|boe|upgrade> on|off`: small marks on gear in MeioBags' windows:

@@ -124,7 +124,7 @@ function ns.Cheapest(loot)
         if not cur or value < cur.value then
           cur = { bag = bag, slot = slot, id = info.itemID, count = count,
             link = info.hyperlink, value = value,
-            quest = ns.db.leftover[info.itemID] ~= nil and ns.IsQuestItem(info.itemID),
+            quest = ns.IsLeftover(info.itemID, bag, slot) and ns.IsQuestItem(info.itemID),
             unused = info.quality ~= POOR and not ns.db.junk[info.itemID]
               and ns.IsUnused(info.itemID) }
           if useful then best = cur else other = cur end

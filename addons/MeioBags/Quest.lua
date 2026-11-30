@@ -66,10 +66,65 @@ local function Starter(bag, slot)
   return q ~= nil and q.questID ~= nil
 end
 
+------------------------------------------------------------------------------ QuestieDB
+-- Done quests (opt-in, `questdone`, needs QuestieDB): a quest item every quest of which you
+-- have handed in, so also leftovers from before MeioBags was installed. Repeatable quests
+-- never read as done, and a quest you can't take (class, faction) never completes: both keep
+-- the item. An item QuestieDB names no quest for is left alone.
+local CONTRACT = 4
+
+local function QDB()
+  local lib = rawget(_G, "LibQuestieDB")
+  if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then return nil end
+  local ok, fits = pcall(lib.RequireContract, CONTRACT)
+  local item = ok and fits and lib.Item
+  return type(item) == "table" and type(item.Get) == "function" and item or nil
+end
+
+function ns.HasQuestDB() return QDB() ~= nil end
+
+local function Field(item, id, key)
+  local ok, v = pcall(item.Get, id, key)
+  if not ok then return nil end
+  if type(v) == "number" then return { v } end
+  return type(v) == "table" and v or nil
+end
+
+local doneCache = {}
+
+local function AllDone(itemID)
+  local cached = doneCache[itemID]
+  if cached ~= nil then return cached end
+  local item, done = QDB(), false
+  local isDone = C_QuestLog.IsQuestFlaggedCompleted
+  if item and isDone then
+    local quests = {}
+    for _, key in ipairs({ "relatedQuests", "startQuest" }) do
+      for _, q in ipairs(Field(item, itemID, key) or {}) do
+        if type(q) == "number" and q > 0 then quests[#quests + 1] = q end
+      end
+    end
+    done = #quests > 0
+    for _, q in ipairs(quests) do
+      if inLog[q] or not isDone(q) then
+        done = false
+        break
+      end
+    end
+  end
+  doneCache[itemID] = done
+  return done
+end
+
 -- -> true for a quest item to treat as junk; bag and slot when known
 function ns.IsLeftover(itemID, bag, slot)
   local db = ns.db
-  if not (db.quest and db.leftover[itemID]) then return false end
+  if not db.quest then return false end
+  if not db.leftover[itemID] then
+    if not db.questdone then return false end
+    if select(6, C_Item.GetItemInfoInstant(itemID)) ~= QUEST_CLASS then return false end
+    if not AllDone(itemID) then return false end
+  end
   if Starter(bag, slot) then return false end
   local info = bag and C_Container.GetContainerItemInfo(bag, slot)
   return not ns.QuestWants(itemID, info and info.hyperlink)
@@ -85,6 +140,7 @@ local function EachBagItem(fn)
 end
 
 local function TurnedIn(questID)
+  wipe(doneCache)
   local want = questID and seen[questID]
   inLog[questID] = nil
   if not want then return end
@@ -120,7 +176,8 @@ end
 -- a quest picked up again wants its items again: Baganator's junk marks follow
 ns.On("QUEST_LOG_UPDATE", function()
   Snapshot()
-  if next(ns.db.leftover) then ns.RefreshBags() end
+  wipe(doneCache)
+  if next(ns.db.leftover) or ns.db.questdone then ns.RefreshBags() end
 end)
 ns.On("QUEST_TURNED_IN", TurnedIn)
 ns.On("BAG_UPDATE_DELAYED", Prune)

@@ -49,6 +49,11 @@ local function RegisterSettings()
     .. "(extra Gnoll Paws) count as junk, unless a quest still in your log wants them. They "
     .. "sell for nothing, so the key deletes them first. Abandoned quests never count. "
     .. "/meiobags quest on||off does the same.")
+  if ns.HasQuestDB() then
+    Checkbox("questdone", "Done quests", "Also quest items every quest of which you have "
+      .. "handed in, by Questie's database, so leftovers from before MeioBags too. Repeatable "
+      .. "quests keep their items. Off by default. /meiobags questdone on||off does the same.")
+  end
   if ns.HasMeioUses() then
     Checkbox("unused", "Unused materials", "Trade goods MeioUses says no recipe or quest "
       .. "uses (it says \"Safe to sell\" on them) count as junk: sold at vendors, and the key "
@@ -179,6 +184,10 @@ local function Help()
   ns.Line(ns.Cmd(ns.SLASH .. " list") .. " - the junk and keep lists")
   ns.Line(ns.Cmd(ns.SLASH .. " quest on||off") .. " - quest items left over from a quest you "
     .. "handed in are junk, unless a log quest wants them (now " .. ns.OnOff(ns.db.quest) .. ")")
+  if ns.HasQuestDB() then
+    ns.Line(ns.Cmd(ns.SLASH .. " questdone on||off") .. " - also quest items of quests you "
+      .. "have all done, by Questie's database (now " .. ns.OnOff(ns.db.questdone) .. ")")
+  end
   if ns.HasMeioUses() then
     ns.Line(ns.Cmd(ns.SLASH .. " unused on||off") .. " - trade goods MeioUses says nothing "
       .. "uses are junk (now " .. ns.OnOff(ns.db.unused) .. ")")
@@ -470,15 +479,21 @@ SlashCmdList.MEIOBAGS = function(msg)
   elseif word == "rxp" then
     ns.TakeOverRXP()
   elseif (word == "shards" or word == "open" or word == "sell" or word == "quest"
-      or word == "unused")
+      or word == "unused" or word == "questdone")
       and (arg == "on" or arg == "off") then
     Set(word, arg == "on")
     local what = { shards = "extra Soul Shards first ", open = "opening containers ",
       sell = "selling junk at vendors ", quest = "quest leftovers as junk ",
-      unused = "unused materials as junk " }
+      unused = "unused materials as junk ",
+      questdone = "items of quests you have done as junk " }
     ns.Say(what[word] .. ns.OnOff(arg == "on"))
     if word == "sell" then ns.TakeOverFlare() end
-    if word == "quest" or word == "shards" or word == "unused" then ns.RefreshBags() end
+    if word == "quest" or word == "shards" or word == "unused" or word == "questdone" then
+      ns.RefreshBags()
+    end
+    if word == "questdone" and arg == "on" and not ns.HasQuestDB() then
+      ns.Say(ns.MUTED .. "needs QuestieDB, which is not loaded|r")
+    end
     if word == "unused" and arg == "on" and not ns.HasMeioUses() then
       ns.Say(ns.MUTED .. "needs MeioUses, which is not loaded|r")
     end
