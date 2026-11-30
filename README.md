@@ -19,7 +19,8 @@ one per press, and says what went. With the loot window open, it then loots.
 - Junk is your grey items, plus any you add with `/meiobags junk`, minus any you protect
   with `/meiobags keep`
 - Quest leftovers are junk once the quest is handed in (spare Gnoll Paws), never while a
-  quest in your log still wants them
+  quest in your log still wants them; a quest item's tooltip says "leftover" or "still
+  needed"
 - Never deletes other quest items, a stack that sells for more than 1 gold, or anything in
   combat or a boss fight
 - Opens clams, sacks and unlocked lockboxes for you, one per click or key press; never in
@@ -46,6 +47,9 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`. New extras start of
   total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
 - `/meiobags questdone on|off`: with Questie, quest items of quests you have all handed in
   are leftovers too, even from before Meio Bags
+- `/meiobags ride on|off`: put Carrot on a Stick on while mounted and your own trinket
+  back when you get off (never in combat); `/meiobags ride <item>` adds riding gloves or
+  any other item
 - `/meiobags pack on|off`: in the categories view, small sections side by side (on) or one
   row each
 - `/meiobags mark <level|set|boe|upgrade> on|off`: small marks on gear in MeioBags' windows:

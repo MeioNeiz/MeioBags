@@ -1,5 +1,16 @@
 # Meio Bags
 
+## 1.9.0
+
+- New, opt-in: riding gear. Mounting puts Carrot on a Stick on, plus any items you add with
+  `/meiobags ride <item>` (riding gloves, say); getting off puts your own gear back. Never
+  in combat: it waits until the fight ends. `/meiobags ride on`, or Riding gear in settings
+- Quest item tooltips say "leftover" when Meio Bags would sell or delete the item, or "still
+  needed" while a quest in your log wants it
+- Done quests (with Questie) no longer counts an item as a leftover when a quest in your log
+  needs it but doesn't list it as an objective, such as a letter to deliver. Deleting it
+  would drop that quest
+
 ## 1.8.0
 
 - New, opt-in, with Questie: quest items count as leftovers once you have handed in every

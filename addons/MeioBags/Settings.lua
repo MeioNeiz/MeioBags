@@ -70,6 +70,14 @@ local function RegisterSettings()
   Checkbox("sell", "Sell junk", "Sells your junk when you open a vendor. Turns FlareUI's Sell "
     .. "Junk off, which sells only grey items, kept ones too. /meiobags sell on||off does the "
     .. "same.")
+  Header(layout, "Riding", "Gear you only want on while mounted.")
+  Checkbox("ride", "Riding gear", "Mounting puts on Carrot on a Stick and the items you add "
+    .. "with /meiobags ride <item> (riding gloves, a biome trinket) from your bags; getting off "
+    .. "puts back what you wore. Never in combat: it waits until combat ends. Off by default. "
+    .. "/meiobags ride on||off does the same.")
+  if settings.ride.SetValueChangedCallback then
+    settings.ride:SetValueChangedCallback(function() ns.RideUpdate() end)
+  end
   Header(layout, "Containers", "Clams, sacks and unlocked lockboxes.")
   Checkbox("open", "Open containers", "Bag items that hold loot are opened one at a time, on "
     .. "your next click in the world or key press. Never in combat, while looting, at a "
@@ -200,6 +208,10 @@ local function Help()
     .. "Shift to skip (now " .. ns.OnOff(ns.db.sell) .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " open on||off") .. " - open containers on your next click or "
     .. "key press (now " .. ns.OnOff(ns.db.open) .. ")")
+  ns.Line(ns.Cmd(ns.SLASH .. " ride on||off") .. " - Carrot on a Stick and your riding items "
+    .. "on while mounted, your gear back after (now " .. ns.OnOff(ns.db.ride) .. ")")
+  ns.Line(ns.Cmd(ns.SLASH .. " ride <item>") .. " - also put this item on while mounted "
+    .. "(again to undo); " .. ns.Cmd(ns.SLASH .. " ride") .. " lists them")
   ns.Line(ns.Cmd(ns.SLASH .. " bags") .. " - open or close MeioBags' own bag window (new; "
     .. "key: " .. ns.KEY_PATH .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " bagkey on||off") .. " - your bag key (B) opens that window "
@@ -368,6 +380,35 @@ local function Set(key, value)
 end
 ns.SetOption = Set
 
+local function RideCommand(arg)
+  local low = arg:lower()
+  if low == "on" or low == "off" then
+    Set("ride", low == "on")
+    ns.Say("riding gear " .. ns.OnOff(low == "on"))
+    ns.RideUpdate()
+    return
+  end
+  if arg == "" then
+    local names = {}
+    for _, id in ipairs(ns.RideItems()) do names[#names + 1] = Name(id) end
+    ns.Say("riding gear " .. ns.OnOff(ns.db.ride) .. ": " .. table.concat(names, ", "))
+    return
+  end
+  local id = tonumber(arg) or tonumber(arg:match("item:(%d+)"))
+  if not id then
+    ns.Say("ride takes an item: Shift-click it into chat, or its item ID")
+  elseif ns.RIDE_BUILTIN[id] then
+    ns.Say(Name(id) .. " is always riding gear")
+  elseif not ns.RideSlots(id) then
+    ns.Say(Name(id) .. " isn't gear MeioBags can swap (weapons stay put)")
+  else
+    ns.db.rideItems[id] = not ns.db.rideItems[id] or nil
+    ns.Say(Name(id) .. (ns.db.rideItems[id] and " is now riding gear"
+      or " is no longer riding gear"))
+    ns.RideUpdate()
+  end
+end
+
 SLASH_MEIOBAGS1 = ns.SLASH
 SlashCmdList.MEIOBAGS = function(msg)
   local word, arg = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
@@ -476,6 +517,8 @@ SlashCmdList.MEIOBAGS = function(msg)
     local gone = ns.Forget(arg)
     ns.Say(#gone > 0 and ("forgot " .. table.concat(gone, ", "))
       or ('no saved character "' .. arg .. '" (yours is kept)'))
+  elseif word == "ride" then
+    RideCommand(arg)
   elseif word == "rxp" then
     ns.TakeOverRXP()
   elseif (word == "shards" or word == "open" or word == "sell" or word == "quest"

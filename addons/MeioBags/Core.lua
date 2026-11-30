@@ -11,7 +11,8 @@ ns.KEY_PATH = "Esc > Options > Keybindings > AddOns > MeioBags"
 ns.DEFAULTS = { shards = true, open = true, sell = true, quest = true, bagkey = false,
   columns = 10, scale = 1, bankopen = false, bankbybag = false, alttips = false,
   categoryview = false, unused = false, group = false, marklevel = false,
-  markset = false, markboe = false, markupgrade = false, pack = true, questdone = false }
+  markset = false, markboe = false, markupgrade = false, pack = true, questdone = false,
+  ride = false }
 
 function ns.Say(msg) print(PREFIX .. msg) end
 function ns.Line(msg) print("  " .. msg) end
@@ -94,5 +95,8 @@ ns.On("ADDON_LOADED", function(name)
   db.categories = db.categories or {}
   -- itemID -> true: when any are set, only these group (Categories.lua)
   db.groupItems = db.groupItems or {}
+  -- itemID -> true: riding items besides the Carrot; slot -> itemID to put back (Ride.lua)
+  db.rideItems = db.rideItems or {}
+  db.rideBack = db.rideBack or {}
   ns.db = db
 end)

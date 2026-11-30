@@ -1,7 +1,7 @@
 -- Quest leftovers: quest items a quest you just handed in named (extra Gnoll Paws), once no
--- quest still in your log wants them. No item database: the log's own objectives say what a
--- quest wants. Abandoning never marks (you may take the quest again); a quest starter or an
--- item a log quest names stays a quest item.
+-- quest still in your log wants them. The log's own objectives say what a quest wants, plus
+-- QuestieDB's items for log quests when it's loaded. Abandoning never marks (you may take the
+-- quest again); a quest starter or an item a log quest names stays a quest item.
 local _, ns = ...
 
 local QUEST_CLASS = Enum and Enum.ItemClass and Enum.ItemClass.Questitem or 12
@@ -24,8 +24,10 @@ local function QuestID(i)
   return info and not info.isHeader and info.questID or nil
 end
 
+local logItems
+
 local function Snapshot()
-  inLog = {}
+  inLog, logItems = {}, nil
   for i = 1, (C_QuestLog.GetNumQuestLogEntries()) do
     local id = QuestID(i)
     if id and id ~= 0 then
@@ -50,8 +52,11 @@ local function ItemName(itemID, link)
   return link and link:match("|h%[(.-)%]|h") or C_Item.GetItemNameByID(itemID)
 end
 
+local LogItems
+
 -- an item no name is known for counts as wanted: never junk on a guess
 function ns.QuestWants(itemID, link)
+  if LogItems()[itemID] then return true end
   local name = ItemName(itemID, link)
   if not name then return true end
   for id in pairs(inLog) do
@@ -73,21 +78,49 @@ end
 -- the item. An item QuestieDB names no quest for is left alone.
 local CONTRACT = 4
 
-local function QDB()
+-- kind: "Item" or "Quest"
+local function QDB(kind)
   local lib = rawget(_G, "LibQuestieDB")
   if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then return nil end
   local ok, fits = pcall(lib.RequireContract, CONTRACT)
-  local item = ok and fits and lib.Item
-  return type(item) == "table" and type(item.Get) == "function" and item or nil
+  local entity = ok and fits and lib[kind]
+  return type(entity) == "table" and type(entity.Get) == "function" and entity or nil
 end
 
-function ns.HasQuestDB() return QDB() ~= nil end
+function ns.HasQuestDB() return QDB("Item") ~= nil end
 
-local function Field(item, id, key)
-  local ok, v = pcall(item.Get, id, key)
+local function Field(entity, id, key)
+  local ok, v = pcall(entity.Get, id, key)
   if not ok then return nil end
   if type(v) == "number" then return { v } end
   return type(v) == "table" and v or nil
+end
+
+-- Items QuestieDB says the log's quests need, which their log objectives may not name: the
+-- item the quest giver handed you (a letter to deliver), items needed for it, objective items
+-- and items a spell objective is cast with. Destroying such an item abandons the quest on
+-- Forever, and an item's relatedQuests can miss the quest that gave it.
+LogItems = function()
+  if logItems then return logItems end
+  logItems = {}
+  local quest = QDB("Quest")
+  if not quest then return logItems end
+  local function Add(v)
+    if type(v) == "number" and v > 0 then logItems[v] = true end
+  end
+  local function Each(list, at)
+    for _, o in ipairs(type(list) == "table" and list or {}) do
+      if type(o) == "table" then Add(o[at]) end
+    end
+  end
+  for id in pairs(inLog) do
+    for _, v in ipairs(Field(quest, id, "sourceItemId") or {}) do Add(v) end
+    for _, v in ipairs(Field(quest, id, "requiredSourceItems") or {}) do Add(v) end
+    local objectives = Field(quest, id, "objectives") or {}
+    Each(objectives[3], 1)
+    Each(objectives[6], 3)
+  end
+  return logItems
 end
 
 local doneCache = {}
@@ -95,7 +128,7 @@ local doneCache = {}
 local function AllDone(itemID)
   local cached = doneCache[itemID]
   if cached ~= nil then return cached end
-  local item, done = QDB(), false
+  local item, done = QDB("Item"), false
   local isDone = C_QuestLog.IsQuestFlaggedCompleted
   if item and isDone then
     local quests = {}
@@ -142,7 +175,7 @@ end
 local function TurnedIn(questID)
   wipe(doneCache)
   local want = questID and seen[questID]
-  inLog[questID] = nil
+  inLog[questID], logItems = nil, nil
   if not want then return end
   local marked = false
   EachBagItem(function(info, bag, slot)
@@ -172,6 +205,55 @@ local function Prune()
     if not have[id] then ns.db.leftover[id] = nil end
   end
 end
+
+------------------------------------------------------------------------------ tooltip
+-- Quest items say whether we'd treat them as leftovers. "Still needed" only without
+-- MeioQuests, whose own lines name the quest that wants it.
+local issecret = issecretvalue or function() return false end
+
+local function OwnerSlot(tooltip)
+  local owner = tooltip:GetOwner()
+  if not (owner and owner.GetBagID and owner.GetID) then return nil end
+  local ok, bag = pcall(owner.GetBagID, owner)
+  if not ok or type(bag) ~= "number" then return nil end
+  return bag, owner:GetID()
+end
+
+local function MeioQuestsLoaded()
+  return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("MeioQuests") or false
+end
+
+local function TooltipLink(tooltip)
+  local _, link = tooltip:GetItem()
+  return type(link) == "string" and not issecret(link) and link or nil
+end
+
+local function OnItem(tooltip, data)
+  local db = ns.db
+  if not (db and db.quest) or tooltip:IsForbidden() then return end
+  if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+  local id = data and data.id
+  if id == nil or issecret(id) or type(id) ~= "number" or db.keep[id] then return end
+  local bag, slot = OwnerSlot(tooltip)
+  local value, color
+  if ns.IsLeftover(id, bag, slot) then
+    value, color = "leftover, no quest needs it", { 1, 0.5, 0.5 }
+  elseif select(6, C_Item.GetItemInfoInstant(id)) == QUEST_CLASS and not MeioQuestsLoaded()
+    and not Starter(bag, slot) and ns.QuestWants(id, TooltipLink(tooltip)) then
+    value, color = "still needed", { 0.5, 1, 0.5 }
+  end
+  if not value then return end
+  local L = NORMAL_FONT_COLOR
+  tooltip:AddDoubleLine("Quest item", value, L.r, L.g, L.b, color[1], color[2], color[3])
+  tooltip:Show()
+end
+
+ns.On("PLAYER_LOGIN", function()
+  local item = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and item then
+    TooltipDataProcessor.AddTooltipPostCall(item, OnItem)
+  end
+end)
 
 -- a quest picked up again wants its items again: Baganator's junk marks follow
 ns.On("QUEST_LOG_UPDATE", function()
