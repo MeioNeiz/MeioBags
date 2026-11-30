@@ -11,6 +11,7 @@ local _, ns = ...
 
 local SIZE, GAP = 37, 4
 local LABEL = 18
+local SECTION_GAP = 12
 local PASS = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
 local REAGENT_BAG = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag or 5
 local KEYRING = Enum and Enum.BagIndex and Enum.BagIndex.Keyring or -1
@@ -368,7 +369,8 @@ end
 function Grid:Signature(sections, cols)
   local parts = { cols, tostring(self.saved) }
   for _, s in ipairs(sections) do
-    parts[#parts + 1] = s.label and "L" or "-"
+    -- a packed section's width follows its label, so the text is part of the layout
+    parts[#parts + 1] = s.label and (s.pack and "P" .. s.label or "L") or "-"
     for _, bag in ipairs(s.bags or {}) do parts[#parts + 1] = bag .. ":" .. self:Size(bag) end
     for _, p in ipairs(s.slots or {}) do parts[#parts + 1] = p[1] .. "." .. p[2] end
   end
@@ -395,15 +397,17 @@ function Grid:SetLabels(sections)
   end
 end
 
-function Grid:Place(b, i, top, cols)
+function Grid:Place(b, i, top, cols, left)
   local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
   b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.pad[1] + col * (SIZE + GAP),
+  b:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.pad[1] + left + col * (SIZE + GAP),
     -(top + row * (SIZE + GAP)))
   b:Show()
 end
 
--- sections: { { bags = { bagID, ... }, label = text or nil }, ... }
+-- sections: { { bags = { bagID, ... } or slots = { { bag, slot } }, label = text or nil,
+-- pack = true or nil }, ... }. A packed section narrower than a row shares it with the packed
+-- sections after it (as wide as its slots or its label, whichever is wider).
 -- -> width, height the sections need; nil when nothing moved (only repainted)
 function Grid:Layout(sections, cols)
   local key = self:Signature(sections, cols)
@@ -420,30 +424,44 @@ function Grid:Layout(sections, cols)
   for _, l in pairs(self.labels) do l:Hide() end
   wipe(self.shown)
   local missing = false
-  local y, n = self.pad[3], 0
+  local full = cols * (SIZE + GAP) - GAP
+  local y, x, rowH, n = self.pad[3], 0, 0, 0
   for _, s in ipairs(sections) do
+    local slots = self:Slots(s)
+    local across = math.min(math.max(#slots, 1), cols)
+    local w = across * (SIZE + GAP) - GAP
+    local l
     if s.label then
       n = n + 1
-      local l = self:Label(n)
-      l:ClearAllPoints()
-      l:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.pad[1], -(y + 4))
-      l:Show()
-      y = y + LABEL
+      l = self:Label(n)
+      l:SetText(s.label)
+      if s.pack then w = math.min(full, math.max(w, math.ceil(l:GetStringWidth()))) end
     end
-    local slots = self:Slots(s)
+    if not (s.pack and x > 0 and x + w <= full) then
+      y, x, rowH = y + rowH, 0, 0
+    end
+    local top = y
+    if l then
+      l:ClearAllPoints()
+      l:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.pad[1] + x, -(top + 4))
+      l:Show()
+      top = top + LABEL
+    end
     for i, p in ipairs(slots) do
       local bag, slot = p[1], p[2]
       self.shown[bag] = self.shown[bag] or self:Size(bag)
       local b = self:Button(bag, slot)
-      if b then self:Place(b, i, y, cols) else missing = true end
+      if b then self:Place(b, i, top, across, x) else missing = true end
     end
-    y = y + math.max(1, math.ceil(#slots / cols)) * (SIZE + GAP)
+    rowH = math.max(rowH, top - y + math.max(1, math.ceil(#slots / across)) * (SIZE + GAP))
+    x = s.pack and x + w + SECTION_GAP or full + 1
   end
+  y = y + rowH
   self.waitCombat = missing
   self.key = not missing and key or nil
   self:PaintAll()
   self:SetLabels(sections)
-  return self.pad[1] + self.pad[2] + cols * (SIZE + GAP) - GAP, y + self.pad[4]
+  return self.pad[1] + self.pad[2] + full, y + self.pad[4]
 end
 
 function Grid:Relayout() self.key = nil end

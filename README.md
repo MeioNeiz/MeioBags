@@ -3,7 +3,7 @@
 Bags full in the middle of a pull? One key deletes your cheapest junk item, and the vendor
 buys the rest when you visit.
 
-For WoW Forever.
+For WoW Forever. Each part has its own switch.
 
 ![Full bags: before, "Inventory is full."; with Meio Bags, one key press deletes the cheapest
 grey stack, Ruined Pelt x5, and says so in chat](docs/before-after.png)
@@ -34,7 +34,7 @@ one per press, and says what went. With the loot window open, it then loots.
 ![At a vendor: four grey stacks gone from the bags, and in chat "sold 4 junk items for 1
 gold 12 silver 97 copper"](docs/vendor.png)
 
-Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`.
+Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`. New extras start off.
 
 - `/meiobags delete`: delete the cheapest junk now; `/meiobags next`: what it takes next
 - `/meiobags junk <item>`, `/meiobags keep <item>`: always or never junk (Shift-click the
@@ -44,6 +44,8 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`.
 - `/meiobags sell on|off`: sell your junk when you open a vendor
 - `/meiobags group on|off`: in the categories view, identical items as one button with the
   total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
+- `/meiobags pack on|off`: in the categories view, small sections side by side (on) or one
+  row each
 - `/meiobags mark <level|set|boe|upgrade> on|off`: small marks on gear in MeioBags' windows:
   item level, "Set" for gear set items, "BoE" for unbound bind-on-equip gear, and a green
   arrow on upgrades (needs Forever Leveling BiS)
@@ -62,7 +64,7 @@ Bugs, ideas or just a thumbs up: leave a comment on the CurseForge or Wago page 
 
 ## More Meio addons
 
-[Meio Trainer Compare](https://www.curseforge.com/wow/addons/trainercompare) | [Meio Next Stop](https://www.curseforge.com/wow/addons/leavebutton) | [Meio Auto Rank](https://www.curseforge.com/wow/addons/meio-autorank) | [Meio Meter Hover](https://www.curseforge.com/wow/addons/meterhover) | [Meio Map](https://addons.wago.io/addons/meiomap) | [Meio Alts](https://addons.wago.io/addons/meioalts) | [Meio DPS](https://addons.wago.io/addons/meiodps) | [Meio Nameplates](https://addons.wago.io/addons/meioplates) | [Meio Hub](https://addons.wago.io/addons/meiohub) | [Meio Pets](https://addons.wago.io/addons/meiopets) | [Meio Stats](https://addons.wago.io/addons/meiostats) | [Meio Fixes](https://addons.wago.io/addons/meiofixes) | [Meio Flight Times](https://addons.wago.io/addons/meioflighttimes) | [Meio Tooltips](https://addons.wago.io/addons/meiotooltipfold) | [Meio Autorun](https://addons.wago.io/addons/meioautorunturn) | [Meio Mail](https://addons.wago.io/addons/meiomail) | [Meio QoL](https://addons.wago.io/addons/meioqol) | [Meio TSM Browse](https://addons.wago.io/addons/tsmbrowse) | [Meio Shards](https://addons.wago.io/addons/meioshards) | [Meionomics](https://www.curseforge.com/wow/addons/meionomics) | [Meio Spike Check](https://addons.wago.io/addons/meiospikecheck) | [Meio BiS Extras](https://addons.wago.io/addons/meiobisextras) | [Meio Buff Thanks](https://addons.wago.io/addons/meiobuffthanks) | [Meio Flare Fixes](https://addons.wago.io/addons/meioflarefixes) | [Meio Flare Questie](https://addons.wago.io/addons/meioflarequestie)
+[Meio Trainer Compare](https://www.curseforge.com/wow/addons/trainercompare) | [Meio Next Stop](https://www.curseforge.com/wow/addons/leavebutton) | [Meio Auto Rank](https://www.curseforge.com/wow/addons/meio-autorank) | [Meio Meter Hover](https://www.curseforge.com/wow/addons/meterhover) | [Meio Map](https://addons.wago.io/addons/meiomap) | [Meio Alts](https://addons.wago.io/addons/meioalts) | [Meio DPS](https://addons.wago.io/addons/meiodps) | [Meio Nameplates](https://addons.wago.io/addons/meioplates) | [Meio Hub](https://addons.wago.io/addons/meiohub) | [Meio Pets](https://addons.wago.io/addons/meiopets) | [Meio Stats](https://addons.wago.io/addons/meiostats) | [Meio Fixes](https://addons.wago.io/addons/meiofixes) | [Meio Flight Times](https://addons.wago.io/addons/meioflighttimes) | [Meio Tooltips](https://addons.wago.io/addons/meiotooltipfold) | [Meio Autorun](https://addons.wago.io/addons/meioautorunturn) | [Meio Mail](https://addons.wago.io/addons/meiomail) | [Meio QoL](https://addons.wago.io/addons/meioqol) | [Meio TSM Browse](https://addons.wago.io/addons/tsmbrowse) | [Meio Shards](https://addons.wago.io/addons/meioshards) | [Meionomics](https://www.curseforge.com/wow/addons/meionomics) | [Meio Spike Check](https://addons.wago.io/addons/meiospikecheck) | [Meio BiS Extras](https://addons.wago.io/addons/meiobisextras) | [Meio Buff Thanks](https://addons.wago.io/addons/meiobuffthanks) | [Meio Flare Fixes](https://addons.wago.io/addons/meioflarefixes) | [Meio Flare Questie](https://addons.wago.io/addons/meioflarequestie) | [Meio Deaths](https://addons.wago.io/addons/meiodeaths) | [Meio Ding](https://addons.wago.io/addons/meioding) | [Meio Dungeons](https://addons.wago.io/addons/meiodungeons) | [Meio Errors](https://addons.wago.io/addons/meioerrors) | [Meio Escort](https://addons.wago.io/addons/meioescort) | [Meio Guild Race](https://addons.wago.io/addons/meioguildrace) | [Meio Notes](https://addons.wago.io/addons/meionotes) | [Meio Quests](https://addons.wago.io/addons/meioquests) | [Meio Rares](https://addons.wago.io/addons/meiorares) | [Meio Rolls](https://addons.wago.io/addons/meiorolls)
 
 ## Licence
 

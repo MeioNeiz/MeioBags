@@ -1,5 +1,11 @@
 # Meio Bags
 
+## 1.7.0
+
+- Categories view: small sections now sit side by side on a row instead of one row each, so
+  the bag and bank windows stay short. `/meiobags pack off`, or Side by side in settings,
+  goes back to one row per section
+
 ## 1.6.0
 
 - New, opt-in: corner marks on gear in MeioBags' bag and bank windows, each on its own:

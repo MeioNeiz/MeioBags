@@ -93,6 +93,11 @@ local function RegisterSettings()
     .. "button with the total count; clicks use the first stack. /meiobags group <item> picks "
     .. "the items that group, the rest stay apart. /meiobags group on||off does the same.")
   if group.SetValueChangedCallback then group:SetValueChangedCallback(ns.CategoriesChanged) end
+  local pack = Register("pack", "Side by side")
+  Settings.CreateCheckbox(category, pack, "In the category view, small sections share a row "
+    .. "instead of one row each, so the window stays short. /meiobags pack on||off does the "
+    .. "same.")
+  if pack.SetValueChangedCallback then pack:SetValueChangedCallback(ns.CategoriesChanged) end
   Slider("columns", "Columns", 6, 24, 1, function(v) return ("%d"):format(v) end,
     "How many slots side by side. /meiobags columns <6-24> does the same.",
     ns.WindowSettingsChanged)
@@ -203,6 +208,8 @@ local function Help()
     .. "as one button with the total count (now " .. ns.OnOff(ns.db.group) .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " group <item>") .. " - only the items you pick group "
     .. "(Shift-click it into chat); again to take it off")
+  ns.Line(ns.Cmd(ns.SLASH .. " pack on||off") .. " - in the category view, small sections "
+    .. "side by side (now " .. ns.OnOff(ns.db.pack) .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " mark <level||set||boe||upgrade> on||off") .. " - corner marks "
     .. "on items: item level, gear set, bind on equip, upgrade arrow (now " .. MarksNow() .. ")")
   ns.Line(ns.Cmd(ns.SLASH .. " bank") .. " - open or close MeioBags' bank window: live at a "
@@ -426,6 +433,9 @@ SlashCmdList.MEIOBAGS = function(msg)
     local names = { level = "item level", set = "gear set", boe = "bind on equip",
       upgrade = "upgrade arrow" }
     ns.Say(names[which] .. " marks " .. ns.OnOff(state == "on") .. note)
+  elseif word == "pack" and (arg == "on" or arg == "off") then
+    ns.SetPack(arg == "on")
+    ns.Say("category sections side by side " .. ns.OnOff(arg == "on"))
   elseif word == "group" then
     GroupCommand(arg:lower() == "on" and "on" or arg:lower() == "off" and "off" or arg)
   elseif word == "columns" or word == "scale" then

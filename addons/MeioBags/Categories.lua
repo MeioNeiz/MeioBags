@@ -118,11 +118,13 @@ function ns.CategorySections(grid, bags)
   end
   local sections = {}
   for i, c in ipairs(order) do
-    if groups[i] then sections[#sections + 1] = { slots = groups[i], label = c.name } end
+    if groups[i] then
+      sections[#sections + 1] = { slots = groups[i], label = c.name, pack = ns.db.pack }
+    end
   end
   if firstFree then
     sections[#sections + 1] = { slots = { firstFree }, label = ns.RowLabel(EMPTY or "Empty",
-      free) }
+      free), pack = ns.db.pack }
   end
   return sections
 end
@@ -176,6 +178,11 @@ function ns.CategoryButton(win, right)
   end)
   b:SetScript("OnLeave", GameTooltip_Hide)
   return b
+end
+
+function ns.SetPack(on)
+  ns.SetOption("pack", on)
+  ns.CategoriesChanged()
 end
 
 function ns.SetGroup(on)

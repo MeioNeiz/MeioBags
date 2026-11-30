@@ -11,7 +11,7 @@ ns.KEY_PATH = "Esc > Options > Keybindings > AddOns > MeioBags"
 ns.DEFAULTS = { shards = true, open = true, sell = true, quest = true, bagkey = false,
   columns = 10, scale = 1, bankopen = false, bankbybag = false, alttips = false,
   categoryview = false, unused = false, group = false, marklevel = false,
-  markset = false, markboe = false, markupgrade = false }
+  markset = false, markboe = false, markupgrade = false, pack = true }
 
 function ns.Say(msg) print(PREFIX .. msg) end
 function ns.Line(msg) print("  " .. msg) end
