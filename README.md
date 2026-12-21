@@ -47,6 +47,8 @@ Settings: Esc > Options > AddOns > MeioBags, or `/meiobags`. New extras start of
   total count; `/meiobags group <item>` groups only the items you pick (Soul Shards, say)
 - `/meiobags questdone on|off`: with Questie, quest items of quests you have all handed in
   are leftovers too, even from before Meio Bags
+- `/meiobags ahvalue on|off`: with Meionomics, TSM or Auctionator, junk worth more at the
+  auction house is kept from the vendor, and the key takes it later
 - `/meiobags ride on|off`: put Carrot on a Stick on while mounted and your own trinket
   back when you get off (never in combat); `/meiobags ride <item>` adds riding gloves or
   any other item

@@ -1,5 +1,13 @@
 # Meio Bags
 
+## 1.10.0
+
+- New, off until you turn it on: Auction value. Junk that would bring more at the auction house
+  (after the 5% cut) than at a vendor is kept from the vendor, and the delete key takes it
+  later, or not at all when the stack is worth over 1 gold. Needs Meionomics, TSM or
+  Auctionator for prices. Never counts for bound items or Self-Found characters.
+  `/meiobags ahvalue on`, or the checkbox in Settings
+
 ## 1.9.0
 
 - New, opt-in: riding gear. Mounting puts Carrot on a Stick on, plus any items you add with

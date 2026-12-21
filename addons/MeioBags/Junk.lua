@@ -45,6 +45,76 @@ end
 
 local function SellPrice(itemID) return select(11, C_Item.GetItemInfo(itemID)) end
 
+------------------------------------------------------------------------------ auction value
+-- Opt-in (ahvalue): junk an AH sale nets more for than a vendor pays is valued at that, so the
+-- key takes it later (or refuses it over MAX_VALUE) and vendors don't get it. Never bound items.
+local AH_KEEP = 0.95
+
+local function Try(fn, ...)
+  local ok, v = pcall(fn, ...)
+  if ok and type(v) == "number" and v > 0 then return v end
+end
+
+local function Meionomics()
+  local m = rawget(_G, "Meionomics")
+  local p = type(m) == "table" and m.Prices
+  return type(p) == "table" and type(p.SaleOptions) == "function" and p or nil
+end
+
+-- -> name of the first loaded price addon, nil when none
+function ns.PriceSource()
+  if Meionomics() then return "Meionomics" end
+  local tsm = rawget(_G, "TSM_API")
+  if type(tsm) == "table" and tsm.GetCustomPriceValue then return "TSM" end
+  local atr = rawget(_G, "Auctionator")
+  if type(atr) == "table" and atr.API and atr.API.v1 then return "Auctionator" end
+end
+
+-- -> copper each an AH sale nets after the cut, nil when no price or it doesn't sell.
+-- Meionomics also drops items that rarely sell; TSM takes the lower of min buyout and market,
+-- so one overpriced listing isn't a price
+function ns.AuctionNet(itemID)
+  local p = Meionomics()
+  if p then
+    local ok, r = pcall(p.SaleOptions, itemID, false)
+    if ok and type(r) == "table" and r.ah and r.ah > 0 and not (r.why and r.why.ah) then
+      return r.ah
+    end
+    return nil
+  end
+  local tsm = rawget(_G, "TSM_API")
+  if type(tsm) == "table" and tsm.GetCustomPriceValue then
+    local key = "i:" .. itemID
+    local min = Try(tsm.GetCustomPriceValue, "DBMinBuyout", key)
+    local market = Try(tsm.GetCustomPriceValue, "DBMarket", key)
+    local v = min and market and math.min(min, market) or min or market
+    return v and v * AH_KEEP
+  end
+  local atr = rawget(_G, "Auctionator")
+  local api = type(atr) == "table" and atr.API and atr.API.v1
+  if api and api.GetAuctionPriceByItemID then
+    local v = Try(api.GetAuctionPriceByItemID, "MeioBags", itemID)
+    return v and v * AH_KEEP
+  end
+end
+
+-- Self-Found characters can't use the auction house
+function ns.SelfFound()
+  local f = C_PlayerInfo and C_PlayerInfo.IsSelfFoundActive
+  return f and f() and true or false
+end
+
+-- info: C_Container.GetContainerItemInfo -> copper each (nil while item info loads), and
+-- true when that's the auction house's net rather than the vendor's price
+function ns.Worth(info)
+  local vendor = info.hasNoValue and 0 or SellPrice(info.itemID)
+  -- an unknown vendor price stays unknown: that alone keeps the key off the item
+  if not ns.db.ahvalue or info.isBound or not vendor or ns.SelfFound() then return vendor end
+  local ah = ns.AuctionNet(info.itemID)
+  if ah and ah > vendor then return ah, true end
+  return vendor
+end
+
 ------------------------------------------------------------------------------ room for loot
 -- A slot freed in the reagent bag, a soul bag or a quiver only takes some items: deleting
 -- junk there left players on other delete addons still unable to loot. So junk goes first
@@ -117,13 +187,13 @@ function ns.Cheapest(loot)
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and not info.isLocked and ns.IsJunk(info.itemID, info.quality, bag, slot) then
         local count = info.stackCount or 1
-        local price = info.hasNoValue and 0 or SellPrice(info.itemID)
-        local value = price and price * count or math.huge
+        local price, ah = ns.Worth(info)
+        local value = price and math.floor(price * count) or math.huge
         local cur
         if useful then cur = best else cur = other end
         if not cur or value < cur.value then
           cur = { bag = bag, slot = slot, id = info.itemID, count = count,
-            link = info.hyperlink, value = value,
+            link = info.hyperlink, value = value, ah = ah,
             quest = ns.IsLeftover(info.itemID, bag, slot) and ns.IsQuestItem(info.itemID),
             unused = info.quality ~= POOR and not ns.db.junk[info.itemID]
               and ns.IsUnused(info.itemID) }
@@ -180,8 +250,13 @@ function ns.DeleteJunk()
     return
   end
   if j.value > ns.MAX_VALUE then
-    ns.Say(("%s sells for %s, over the %s limit: sell it instead"):format(name,
-      Money(j.value), Money(ns.MAX_VALUE)))
+    if j.ah then
+      ns.Say(("%s nets %s at the auction house, over the %s limit: sell it there instead")
+        :format(name, Money(j.value), Money(ns.MAX_VALUE)))
+    else
+      ns.Say(("%s sells for %s, over the %s limit: sell it instead"):format(name,
+        Money(j.value), Money(ns.MAX_VALUE)))
+    end
     return
   end
   C_Container.PickupContainerItem(j.bag, j.slot)
@@ -203,7 +278,9 @@ function ns.DeleteJunk()
     end
     return
   end
-  local worth = j.value > 0 and (", sold for " .. Money(j.value)) or ""
+  local worth = j.value > 0
+    and ((j.ah and ", worth " or ", sold for ") .. Money(j.value)
+      .. (j.ah and " at the auction house" or "")) or ""
   local after = #loot > 0 and "; looting" or ""
   local why = j.quest and " (quest done)" or j.unused and " (nothing uses it)" or ""
   ns.Say(("deleted %s%s%s%s%s"):format(name, j.count > 1 and (" x" .. j.count) or "", why,

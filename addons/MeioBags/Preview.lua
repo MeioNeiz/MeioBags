@@ -48,8 +48,13 @@ local function Soon()
   C_Timer.After(0.2, Update)
 end
 for _, event in ipairs({ "BAG_UPDATE_DELAYED", "LOOT_OPENED", "LOOT_CLOSED",
-    "GET_ITEM_INFO_RECEIVED", "PLAYER_ENTERING_WORLD" }) do
+    "GET_ITEM_INFO_RECEIVED", "PLAYER_ENTERING_WORLD", "AUCTION_HOUSE_CLOSED" }) do
   ns.On(event, Soon)
+end
+-- prices move while you search
+for _, event in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
+    "COMMODITY_SEARCH_RESULTS_UPDATED" }) do
+  ns.On(event, function() if ns.db.ahvalue then Soon() end end)
 end
 
 ------------------------------------------------------------------------------ Baganator
@@ -84,7 +89,8 @@ function ns.SayNext()
     ns.Say("nothing: no junk the key would delete")
     return
   end
-  local worth = j.value > 0 and (", sells for " .. GetMoneyString(j.value, true)) or ""
+  local worth = j.value > 0 and ((j.ah and ", nets " or ", sells for ")
+    .. GetMoneyString(j.value, true) .. (j.ah and " at the auction house" or "")) or ""
   ns.Say(("%s%s%s, %s"):format(j.link or ("item " .. j.id),
     j.count > 1 and (" x" .. j.count) or "", worth, ns.NextLine()))
 end

@@ -59,6 +59,17 @@ local function RegisterSettings()
       .. "uses (it says \"Safe to sell\" on them) count as junk: sold at vendors, and the key "
       .. "may delete them. Off by default. /meiobags unused on||off does the same.")
   end
+  if ns.PriceSource() then
+    Checkbox("ahvalue", "Auction value", "Junk an auction sale nets more for (after the 5% "
+      .. "cut) than a vendor pays is valued at that: the key deletes it later, never over "
+      .. GetMoneyString(ns.MAX_VALUE, true) .. ", and vendors don't get it. Never bound items or "
+      .. "Self-Found characters. "
+      .. "Prices from " .. ns.PriceSource() .. ". Off by default. /meiobags ahvalue on||off "
+      .. "does the same.")
+    if settings.ahvalue.SetValueChangedCallback then
+      settings.ahvalue:SetValueChangedCallback(function() ns.RefreshBags() end)
+    end
+  end
   if CreateSettingsButtonInitializer then
     layout:AddInitializer(CreateSettingsButtonInitializer("Cheapest junk", "Delete now",
       function() ns.DeleteJunk() end, "Deletes the junk stack that sells for least (same as "
@@ -66,7 +77,8 @@ local function RegisterSettings()
       true))
   end
   Header(layout, "Vendors", "Opening a vendor sells all your junk (the same junk as the "
-    .. "key, at any value). Hold Shift while opening to skip it.")
+    .. "key, at any value" .. (ns.PriceSource() and ", but not what Auction value keeps" or "")
+    .. "). Hold Shift while opening to skip it.")
   Checkbox("sell", "Sell junk", "Sells your junk when you open a vendor. Turns FlareUI's Sell "
     .. "Junk off, which sells only grey items, kept ones too. /meiobags sell on||off does the "
     .. "same.")
@@ -199,6 +211,10 @@ local function Help()
   if ns.HasMeioUses() then
     ns.Line(ns.Cmd(ns.SLASH .. " unused on||off") .. " - trade goods MeioUses says nothing "
       .. "uses are junk (now " .. ns.OnOff(ns.db.unused) .. ")")
+  end
+  if ns.PriceSource() then
+    ns.Line(ns.Cmd(ns.SLASH .. " ahvalue on||off") .. " - value junk at what an auction sale "
+      .. "nets when that beats the vendor (now " .. ns.OnOff(ns.db.ahvalue) .. ")")
   end
   if ns.HasMeioShards() then
     ns.Line(ns.Cmd(ns.SLASH .. " shards on||off") .. " - the key deletes extra Soul Shards "
@@ -522,17 +538,25 @@ SlashCmdList.MEIOBAGS = function(msg)
   elseif word == "rxp" then
     ns.TakeOverRXP()
   elseif (word == "shards" or word == "open" or word == "sell" or word == "quest"
-      or word == "unused" or word == "questdone")
+      or word == "unused" or word == "questdone" or word == "ahvalue")
       and (arg == "on" or arg == "off") then
     Set(word, arg == "on")
     local what = { shards = "extra Soul Shards first ", open = "opening containers ",
       sell = "selling junk at vendors ", quest = "quest leftovers as junk ",
       unused = "unused materials as junk ",
-      questdone = "items of quests you have done as junk " }
+      questdone = "items of quests you have done as junk ",
+      ahvalue = "junk valued at auction price " }
     ns.Say(what[word] .. ns.OnOff(arg == "on"))
     if word == "sell" then ns.TakeOverFlare() end
-    if word == "quest" or word == "shards" or word == "unused" or word == "questdone" then
+    if word == "quest" or word == "shards" or word == "unused" or word == "questdone"
+        or word == "ahvalue" then
       ns.RefreshBags()
+    end
+    if word == "ahvalue" and arg == "on" and not ns.PriceSource() then
+      ns.Say(ns.MUTED .. "needs Meionomics, TSM or Auctionator, none is loaded|r")
+    end
+    if word == "ahvalue" and arg == "on" and ns.SelfFound() then
+      ns.Say(ns.MUTED .. "this character is Self-Found: vendor prices still count here|r")
     end
     if word == "questdone" and arg == "on" and not ns.HasQuestDB() then
       ns.Say(ns.MUTED .. "needs QuestieDB, which is not loaded|r")

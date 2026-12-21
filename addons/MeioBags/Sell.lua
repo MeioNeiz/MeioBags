@@ -24,28 +24,44 @@ function ns.TakeOverFlare()
     .. ns.Cmd(ns.SLASH .. " sell off") .. " to hand it back)")
 end
 
--- -> { { bag, slot, id, count } ... } of the junk stacks a vendor buys
+-- -> { { bag, slot, id, count } ... } of the junk stacks a vendor buys, and how many junk
+-- stacks were kept because an AH sale nets more (ahvalue)
 local function SellList()
-  local list = {}
+  local list, kept = {}, 0
   for bag = 0, ns.LastBag() do
     for slot = 1, C_Container.GetContainerNumSlots(bag) do
       local info = C_Container.GetContainerItemInfo(bag, slot)
       if info and not info.isLocked and not info.hasNoValue
           and ns.IsJunk(info.itemID, info.quality, bag, slot) then
-        list[#list + 1] = { bag = bag, slot = slot, id = info.itemID,
-          count = info.stackCount or 1 }
+        local worth, ah = ns.Worth(info)
+        if ah then
+          kept = kept + 1
+        -- item data still loading: with ahvalue it can't be told yet, so it stays
+        elseif worth or not ns.db.ahvalue then
+          list[#list + 1] = { bag = bag, slot = slot, id = info.itemID,
+            count = info.stackCount or 1 }
+        end
       end
     end
   end
-  return list
+  return list, kept
 end
+ns.SellList = SellList
 
 local function Stop() if ticker then ticker:Cancel() ticker = nil end end
 
 function ns.SellJunk()
   if ticker or not atVendor or InCombatLockdown() then return end
-  local list = SellList()
-  if #list == 0 then return end
+  local list, kept = SellList()
+  local keptText = kept > 0 and (ns.MUTED .. ("; kept %d worth more at the auction house")
+    :format(kept) .. "|r") or ""
+  if #list == 0 then
+    if kept > 0 then
+      ns.Say(("kept %d junk stack%s worth more at the auction house"):format(kept,
+        ns.Plural(kept)))
+    end
+    return
+  end
   local i, sold, got = 0, 0, 0
   ticker = C_Timer.NewTicker(GAP, function()
     i = i + 1
@@ -53,13 +69,19 @@ function ns.SellJunk()
     if not (e and atVendor) then
       Stop()
       if sold > 0 then
-        ns.Say(("sold %d junk item%s%s"):format(sold, ns.Plural(sold),
-          got > 0 and (" for " .. GetMoneyString(got, true)) or ""))
+        ns.Say(("sold %d junk item%s%s%s"):format(sold, ns.Plural(sold),
+          got > 0 and (" for " .. GetMoneyString(got, true)) or "", keptText))
       end
       return
     end
     -- the bags may have changed since the list was made
     if C_Container.GetContainerItemID(e.bag, e.slot) ~= e.id then return end
+    if ns.db.ahvalue then
+      local info = C_Container.GetContainerItemInfo(e.bag, e.slot)
+      if not info then return end
+      local worth, ah = ns.Worth(info)
+      if ah or not worth then return end
+    end
     C_Container.UseContainerItem(e.bag, e.slot)
     sold = sold + 1
     got = got + (select(11, C_Item.GetItemInfo(e.id)) or 0) * e.count
