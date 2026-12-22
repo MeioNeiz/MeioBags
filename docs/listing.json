@@ -1,6 +1,6 @@
 {
   "title": "Meio Bags",
-  "summary": "Deletes your cheapest junk with one key when bags are full; vendors buy the rest.",
+  "summary": "Sells junk at vendors by itself and deletes the cheapest with one key when bags are full.",
   "cfCategory": "Bags & Inventory",
   "cfExtra": [],
   "wagoCategories": [
