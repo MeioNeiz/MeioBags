@@ -1,5 +1,10 @@
 # Meio Bags
 
+## 1.10.1
+
+- Riding gear works: it stopped with an error before, so mounting never put Carrot on a Stick
+  or your riding items on
+
 ## 1.10.0
 
 - New, off until you turn it on: Auction value. Junk that would bring more at the auction house

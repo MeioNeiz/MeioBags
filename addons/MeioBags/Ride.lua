@@ -60,8 +60,7 @@ local function PutOn()
         if not taken[slot] and not ns.IsRideItem(Worn(slot)) then
           if back[slot] == nil then back[slot] = Worn(slot) or 0 end
           taken[slot] = true
-          ---@diagnostic disable-next-line: deprecated
-          EquipItemByName(id, slot)
+          C_Item.EquipItemByName(id, slot)
           break
         end
       end
@@ -75,8 +74,7 @@ local function PutBack()
   local back = ns.db.rideBack
   for slot, prev in pairs(back) do
     if ns.IsRideItem(Worn(slot)) and prev ~= 0 and InBags(prev) then
-      ---@diagnostic disable-next-line: deprecated
-      EquipItemByName(prev, slot)
+      C_Item.EquipItemByName(prev, slot)
     end
     back[slot] = nil
   end
